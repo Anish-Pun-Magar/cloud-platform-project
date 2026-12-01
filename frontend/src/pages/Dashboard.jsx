@@ -385,6 +385,7 @@ function DatasetProcessing({ token }) {
 function describeFile(filename) {
   const labels = {
     "cleaned.csv": "Cleaned full dataset",
+    "cleaned.xlsx": "Excel review copy with phone values kept as text",
     "train.csv": "Training split",
     "validation.csv": "Validation split",
     "test.csv": "Test split",

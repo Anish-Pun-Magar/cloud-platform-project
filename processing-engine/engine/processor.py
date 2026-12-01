@@ -1,5 +1,3 @@
-"""Basic CSV cleaning used by both the dashboard and the command line."""
-
 import argparse
 import csv
 import json
@@ -9,14 +7,14 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-
+from openpyxl import Workbook
 LOG = logging.getLogger("csv_cleaner")
 MISSING = {"", "n/a", "na", "null", "none", "nan", "-"}
 EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE = re.compile(r"^\+?[0-9().\s-]+$")
 YES = {"yes", "y", "true", "1"}
 NO = {"no", "n", "false", "0"}
-FILES = ["cleaned.csv", "train.csv", "validation.csv", "test.csv", "schema.json",
+FILES = ["cleaned.csv", "cleaned.xlsx", "train.csv", "validation.csv", "test.csv", "schema.json",
          "metadata.json", "preprocessing_report.json", "data_quality_issues.csv", "rejected_rows.csv"]
 
 
@@ -206,6 +204,34 @@ def process_dataset(input_file, output_file, key=None):
     folder = Path(output_file).parent
     folder.mkdir(parents=True, exist_ok=True)
     data.to_csv(output_file, index=False, na_rep="")
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Cleaned Data"
+    phone_columns = {
+        index for index, name in enumerate(data.columns, start=1)
+        if any(word in name.lower() for word in ("phone", "mobile", "telephone"))
+    }
+    for row_index, values in enumerate(data.itertuples(index=False, name=None), start=2):
+        for column_index, value in enumerate(values, start=1):
+            if pd.isna(value):
+                value = None
+            elif hasattr(value, "item"):
+                value = value.item()
+            if column_index in phone_columns and value is not None:
+                value = str(value)
+            cell = sheet.cell(row=row_index, column=column_index, value=value)
+            if isinstance(value, str):
+                cell.data_type = "s"
+            if column_index in phone_columns:
+                cell.number_format = "@"
+    for column_index, name in enumerate(data.columns, start=1):
+        header = sheet.cell(row=1, column=column_index, value=str(name))
+        header.data_type = "s"
+    sheet.freeze_panes = "A2"
+    sheet.auto_filter.ref = sheet.dimensions
+    workbook.save(folder / "cleaned.xlsx")
+
     issues.to_csv(folder / "data_quality_issues.csv", index=False)
     rejected.to_csv(folder / "rejected_rows.csv", index=False, na_rep="")
     train, validation, test = split_data(data)

@@ -9,6 +9,16 @@ Cloud Platform is a group project with an admin dashboard for managing workers a
 - Produces a cleaned dataset, data splits, a schema, metadata, and review files for invalid rows and data quality issues.
 - Lets an admin download the generated files from the dashboard.
 
+## Project folders
+
+- `frontend/`: React dashboard and browser-side API calls.
+- `backend/`: Node.js API, admin authentication, and worker-management routes.
+- `processing-engine/engine/`: Python CSV cleaning processor.
+- `processing-engine/data/input/test_samples/`: sample CSV files for trying different inputs.
+- `processing-engine/tests/`: checks for the Python processor.
+- `docs/`: project and data-processing notes.
+- `processing-engine/data/output/`: generated results; this folder is local and ignored by Git.
+
 ## How dataset processing works
 
 The React dashboard sends an uploaded CSV to the Node.js API at `/api/v1/datasets/upload`. The API checks the admin token, saves the upload temporarily, and runs `processing-engine/engine/processor.py`. The processor writes results under `processing-engine/data/output/<job-id>/`. The API returns the job details and provides authenticated downloads.
@@ -68,13 +78,14 @@ Open the local address printed by Vite. Sign in using the same admin token confi
 
 Each processed dataset creates:
 
-- `cleaned.csv`: rows that passed validation.
+- `cleaned.csv`: rows that passed validation, for use by other tools.
+- `cleaned.xlsx`: an Excel review copy with phone columns stored as text.
 - `rejected_rows.csv`: invalid or duplicate rows with reasons.
 - `data_quality_issues.csv`: missing values, outliers, and phone review flags.
 - `train.csv`, `validation.csv`, and `test.csv`: deterministic data splits.
 - `schema.json`, `metadata.json`, and `preprocessing_report.json`: dataset details and processing summary.
 
-Phone numbers stay as text in `cleaned.csv`. When opening that CSV in Excel, import the phone column as **Text** to keep leading zeros and international prefixes visible.
+Use `cleaned.xlsx` to review results in Excel; its phone columns are stored as text so leading zeros and international prefixes remain visible. `cleaned.csv` remains available for other tools.
 
 More detail about the cleaner is in [docs/data-processing.md](docs/data-processing.md).
 

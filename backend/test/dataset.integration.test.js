@@ -9,7 +9,7 @@ const projectRoot = path.resolve(__dirname, "../..");
 const samplePath = path.join(projectRoot, "processing-engine/data/input/sample.csv");
 const outputRoot = path.join(projectRoot, "processing-engine/data/output");
 const generatedFiles = [
-  "cleaned.csv", "train.csv", "validation.csv", "test.csv",
+  "cleaned.csv", "cleaned.xlsx", "train.csv", "validation.csv", "test.csv",
   "schema.json", "metadata.json", "preprocessing_report.json", "data_quality_issues.csv", "rejected_rows.csv",
 ];
 
@@ -38,7 +38,7 @@ test("dataset routes require admin authentication", async () => {
   assert.equal(response.status, 401);
 });
 
-test("upload runs the processor and creates all nine job outputs", async () => {
+test("upload runs the processor and creates all ten job outputs", async () => {
   const body = new FormData();
   body.append("file", new Blob([fs.readFileSync(samplePath)]), "sample.csv");
   const response = await fetch(baseUrl + "/upload", {

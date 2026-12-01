@@ -30,4 +30,6 @@ The dashboard continues to call the processor automatically when a CSV is upload
 
 ## Output files
 
-`cleaned.csv`, `rejected_rows.csv`, `data_quality_issues.csv`, `train.csv`, `validation.csv`, `test.csv`, `schema.json`, `metadata.json`, and `preprocessing_report.json`.
+`cleaned.csv`, `cleaned.xlsx`, `rejected_rows.csv`, `data_quality_issues.csv`, `train.csv`, `validation.csv`, `test.csv`, `schema.json`, `metadata.json`, and `preprocessing_report.json`.
+
+Open `cleaned.xlsx` in Excel to review the result; phone columns are stored as text so leading zeros and international prefixes remain visible. `cleaned.csv` is still provided for use by other tools.

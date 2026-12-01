@@ -14,6 +14,7 @@ const pythonPath = process.env.DATASET_PYTHON || path.join(projectRoot, "process
 const processorPath = path.join(projectRoot, "processing-engine/engine/processor.py");
 const generatedFiles = [
   "cleaned.csv",
+  "cleaned.xlsx",
   "train.csv",
   "validation.csv",
   "test.csv",
