@@ -1,0 +1,8 @@
+Employee ID,Employee Name,Email Address,Mobile,Hire Date,Position,Status
+E-1001,"  KIM   JIHOON ",JIHOON.KIM@WORK.COM,010 5555 1111,2025.11.01,Kitchen Assistant,Active
+E-1002,sarah lee,SARAH.LEE@WORK.COM,"+1 (415) 555-0134","Dec 1, 2025",Data Analyst,active
+E-1003,PARK MINJI,minji.park@work.com,010-7777-8888,"November 3, 2025",Cashier,N/A
+E-1002,Sarah Lee,sarah.lee@work.com,+1 415 555 0134,2025-12-01,Data Analyst,Active
+E-1004,  ,unknown,010-8888-9999,2025-12-10,Cleaner,On leave
+E-1005,ram bahadur,RAM.BAHADUR@WORK.COM,977-9801234567,"11 Dec 2025",Cook,Active
+E-1006,CHOI   YUNA,yuna.choi@work.com,010-1234-0000,2025-10-18,Supervisor,Active

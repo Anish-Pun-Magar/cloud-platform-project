@@ -1,0 +1,5 @@
+[
+  {"Customer ID":"000201", "Full Name":"  LEE   MIN-JI ", "Phone Number":"+82 (10) 9876-5432", "Join Date":"2026-05-09", "Address":{"City":"Seoul", "Postal Code":"04524"}},
+  {"Customer ID":"000202", "Full Name":"Taylor Kim", "Phone Number":"010-2222-3333", "Join Date":"May 11, 2026", "Address":{"City":"Busan", "Postal Code":"48058"}},
+  {"Customer ID":"000202", "Full Name":"Taylor Kim", "Phone Number":"010-2222-3333", "Join Date":"May 11, 2026", "Address":{"City":"Busan", "Postal Code":"48058"}}
+]

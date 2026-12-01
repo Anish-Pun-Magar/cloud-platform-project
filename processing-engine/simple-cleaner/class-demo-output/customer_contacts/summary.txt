@@ -1,0 +1,6 @@
+Rows read: 7
+Rows kept: 6
+Columns: 7
+Duplicates removed: 1
+Missing values left blank: 1
+Review notes: 1

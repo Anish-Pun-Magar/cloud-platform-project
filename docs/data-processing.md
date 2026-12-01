@@ -1,35 +1,30 @@
-# CSV processor
+# Data processing
 
-`processing-engine/engine/processor.py` cleans a CSV file or every CSV file in a folder. It keeps blank values blank, removes duplicates, checks common value types, flags unusual numbers, and saves invalid rows with a reason.
+## Current dashboard cleaner
 
-## Run a folder of CSV files
+Dashboard uploads use `processing-engine/simple-cleaner/cleaner.py`. The API accepts CSV and JSON, checks admin authentication, and stores the generated files under `processing-engine/data/output/<job-id>/`.
+
+The cleaner trims whitespace and invisible characters, turns common missing markers into blank cells, standardizes names and emails, converts clear dates to `YYYY-MM-DD`, tidies phone punctuation, and removes exact duplicates. IDs remain text. A duplicate key can be supplied when running the cleaner from the command line.
+
+Rows with malformed columns, invalid email or phone values, ambiguous dates, or other uncertain values are put in `review.csv`. Removed duplicate rows are also listed there. These rows are left out of `cleaned.csv`. Missing fields stay blank; they are not fabricated.
+
+Each processed upload creates three files:
+
+- `cleaned.csv` — rows that passed the cleaner’s checks.
+- `review.csv` — rows removed or needing a person to review, with a reason.
+- `summary.txt` — a short processing summary.
+
+JSON object and list inputs are supported by the standalone cleaner and the dashboard. Nested JSON objects are flattened into readable columns.
+
+## Run the three class examples
+
+From the project root in WSL:
 
 ```bash
-python processing-engine/engine/processor.py input/ -o output/
+source processing-engine/venv/bin/activate
+python processing-engine/simple-cleaner/cleaner.py processing-engine/simple-cleaner/class-demo-inputs -o processing-engine/simple-cleaner/class-demo-output
 ```
 
-Each input CSV gets its own folder inside `output/`. For example, `input/orders.csv` creates `output/orders/cleaned.csv` and the related reports.
+## Earlier processor
 
-To remove duplicates using an ID or email column:
-
-```bash
-python processing-engine/engine/processor.py input/ -o output/ --key id
-```
-
-The dashboard continues to call the processor automatically when a CSV is uploaded.
-
-## What it does
-
-- Reads UTF-8, CP949, or Latin-1 files with comma, semicolon, or tab separators.
-- Tidies column names and surrounding or repeated spaces; treats `N/A`, `null`, and `-` as blank.
-- Converts recognizable numbers, dates, and yes/no values. It parses currency and percentages.
-- Checks email and phone formats, age from 0 to 120, and non-negative prices.
-- Lists IQR outliers and local/shared phone numbers in the quality report. It does not guess a phone country code.
-- Saves invalid and duplicate rows to `rejected_rows.csv` with a reason. Other issues appear in `data_quality_issues.csv`.
-- Writes cleaned data, train/validation/test splits, and a short report.
-
-## Output files
-
-`cleaned.csv`, `cleaned.xlsx`, `rejected_rows.csv`, `data_quality_issues.csv`, `train.csv`, `validation.csv`, `test.csv`, `schema.json`, `metadata.json`, and `preprocessing_report.json`.
-
-Open `cleaned.xlsx` in Excel to review the result; phone columns are stored as text so leading zeros and international prefixes remain visible. `cleaned.csv` is still provided for use by other tools.
+`processing-engine/engine/processor.py` remains available as a CSV fallback. Set `DATASET_PROCESSOR=legacy` in `backend/.env` and restart the backend to select it. The default dashboard flow uses the simpler cleaner.

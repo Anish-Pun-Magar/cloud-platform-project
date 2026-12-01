@@ -44,14 +44,13 @@ class BasicProcessorTests(unittest.TestCase):
             _, found_encoding, found_separator = processor.read_csv(path)
             self.assertEqual((found_encoding, found_separator), (encoding, separator))
 
-    def test_duplicate_key_and_phone_review_goes_to_report(self):
+    def test_duplicate_key_is_removed_without_special_phone_flags(self):
         data = pd.DataFrame({"ID": ["1", "1", "2"], "Name": ["Ana", "Ana", "Bea"],
                              "Phone": ["010-1234-5678", "010 1234 5678", "01012345678"]})
         clean, issues, rejected, report = processor.clean_data(data, key="id")
         self.assertEqual(len(clean), 2)
         self.assertEqual(len(rejected), 1)
-        self.assertIn("shared_phone_number", set(issues["issue"]))
-        self.assertIn("local_phone_no_country_code", set(issues["issue"]))
+        self.assertTrue(issues.empty)
         self.assertNotIn("phone_needs_country_code", clean.columns)
         self.assertNotIn("has_shared_phone_conflict", clean.columns)
         self.assertEqual(report["duplicate_records_removed"], 1)

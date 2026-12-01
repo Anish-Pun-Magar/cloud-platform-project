@@ -4,18 +4,18 @@ const path = require("node:path");
 const { after, before, test } = require("node:test");
 
 process.env.ADMIN_API_TOKEN = "dataset-integration-test-token";
+process.env.DATASET_PROCESSOR = "simple";
 const app = require("../src/app");
 const projectRoot = path.resolve(__dirname, "../..");
-const samplePath = path.join(projectRoot, "processing-engine/data/input/sample.csv");
+const csvPath = path.join(projectRoot, "processing-engine/simple-cleaner/class-demo-inputs/customer_contacts.csv");
+const jsonPath = path.join(projectRoot, "backend/test/fixtures/contacts.json");
 const outputRoot = path.join(projectRoot, "processing-engine/data/output");
-const generatedFiles = [
-  "cleaned.csv", "cleaned.xlsx", "train.csv", "validation.csv", "test.csv",
-  "schema.json", "metadata.json", "preprocessing_report.json", "data_quality_issues.csv", "rejected_rows.csv",
-];
+const generatedFiles = ["cleaned.csv", "review.csv", "summary.txt"];
 
 let server;
 let baseUrl;
-let jobId;
+let csvJobId;
+let jsonJobId;
 
 before(async () => {
   server = app.listen(0, "127.0.0.1");
@@ -28,7 +28,9 @@ before(async () => {
 
 after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
-  if (jobId) fs.rmSync(path.join(outputRoot, jobId), { recursive: true, force: true });
+  for (const jobId of [csvJobId, jsonJobId]) {
+    if (jobId) fs.rmSync(path.join(outputRoot, jobId), { recursive: true, force: true });
+  }
 });
 
 const auth = () => ({ "x-admin-token": process.env.ADMIN_API_TOKEN });
@@ -38,9 +40,9 @@ test("dataset routes require admin authentication", async () => {
   assert.equal(response.status, 401);
 });
 
-test("upload runs the processor and creates all ten job outputs", async () => {
+test("CSV upload cleans the demo data and creates three results", async () => {
   const body = new FormData();
-  body.append("file", new Blob([fs.readFileSync(samplePath)]), "sample.csv");
+  body.append("file", new Blob([fs.readFileSync(csvPath)]), "customers.csv");
   const response = await fetch(baseUrl + "/upload", {
     method: "POST",
     headers: auth(),
@@ -52,50 +54,80 @@ test("upload runs the processor and creates all ten job outputs", async () => {
   assert.equal(result.success, true);
   assert.match(result.jobId, /^[0-9a-f-]{36}$/i);
   assert.deepEqual(result.generatedFiles, generatedFiles);
-  assert.equal(result.results.metadata.total_records, 5);
+  assert.equal(result.results.metadata.total_records, 6);
+  assert.equal(result.results.metadata.total_columns, 7);
   assert.equal(result.results.report.duplicate_records_removed, 1);
-  assert.equal(result.results.report.rows_flagged, 2);
-  jobId = result.jobId;
+  assert.equal(result.results.report.missing_values_handled, 1);
+  assert.equal(result.results.report.rows_flagged, 1);
+  csvJobId = result.jobId;
 
   for (const filename of generatedFiles) {
-    assert.ok(fs.existsSync(path.join(outputRoot, jobId, filename)), filename + " exists");
+    assert.ok(fs.existsSync(path.join(outputRoot, csvJobId, filename)), filename + " exists");
   }
 });
 
-test("job result retrieval and safe file download work for an authenticated admin", async () => {
-  const resultResponse = await fetch(baseUrl + "/" + jobId, { headers: auth() });
+test("job retrieval and safe downloads include cleaned data and review notes", async () => {
+  const resultResponse = await fetch(baseUrl + "/" + csvJobId, { headers: auth() });
   assert.equal(resultResponse.status, 200);
   const result = await resultResponse.json();
   assert.deepEqual(result.generatedFiles, generatedFiles);
+  assert.equal(result.results.report.rows_after, 6);
 
-  const fileResponse = await fetch(baseUrl + "/" + jobId + "/files/cleaned.csv", {
+  const fileResponse = await fetch(baseUrl + "/" + csvJobId + "/files/cleaned.csv", {
     headers: auth(),
   });
   assert.equal(fileResponse.status, 200);
-  assert.match(await fileResponse.text(), /Mina,24(?:\.0+)?,,40000(?:\.0+)?/);
+  const cleanedCsv = await fileResponse.text();
+  assert.match(cleanedCsv, /anish\.pun@gmail\.com,Anish Pun,\+82 10 1234 5678,2026-03-05,CUST-001,Seoul/);
+  assert.equal(cleanedCsv.trim().split(/\r?\n/).length, 7);
+  assert.doesNotMatch(cleanedCsv, /05\/03\/2026|31\/02\/2026|1\.23E\+05/);
 
-  const issuesResponse = await fetch(baseUrl + "/" + jobId + "/files/data_quality_issues.csv", {
+  const reviewResponse = await fetch(baseUrl + "/" + csvJobId + "/files/review.csv", {
     headers: auth(),
   });
-  assert.equal(issuesResponse.status, 200);
-  assert.match(await issuesResponse.text(), /missing_value/);
+  assert.equal(reviewResponse.status, 200);
+  const review = await reviewResponse.text();
+  assert.match(review, /exact_duplicate_removed/);
 
-  const rejectedResponse = await fetch(baseUrl + "/" + jobId + "/files/rejected_rows.csv", {
+  const summaryResponse = await fetch(baseUrl + "/" + csvJobId + "/files/summary.txt", {
     headers: auth(),
   });
-  assert.equal(rejectedResponse.status, 200);
-  assert.match(await rejectedResponse.text(), /duplicate row\/key/);
+  assert.equal(summaryResponse.status, 200);
+  assert.match(await summaryResponse.text(), /Rows kept: 6/);
 
   const unsafeResponse = await fetch(
-    baseUrl + "/" + jobId + "/files/%2E%2E%2F%2E%2E%2Fbackend%2Fpackage.json",
+    baseUrl + "/" + csvJobId + "/files/%2E%2E%2F%2E%2E%2Fbackend%2Fpackage.json",
     { headers: auth() },
   );
   assert.equal(unsafeResponse.status, 404);
 });
 
-test("non-CSV uploads are rejected", async () => {
+test("JSON upload becomes a readable CSV result", async () => {
   const body = new FormData();
-  body.append("file", new Blob(["not csv"]), "notes.txt");
+  body.append("file", new Blob([fs.readFileSync(jsonPath)]), "contacts.json");
+  const response = await fetch(baseUrl + "/upload", {
+    method: "POST",
+    headers: auth(),
+    body,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.deepEqual(result.generatedFiles, generatedFiles);
+  assert.equal(result.results.metadata.total_records, 2);
+  assert.equal(result.results.report.duplicate_records_removed, 1);
+  jsonJobId = result.jobId;
+
+  const download = await fetch(baseUrl + "/" + jsonJobId + "/files/cleaned.csv", {
+    headers: auth(),
+  });
+  assert.equal(download.status, 200);
+  assert.match(await download.text(), /000201,Lee Min-Ji,\+82 10 9876 5432,2026-05-09,Seoul,04524/);
+});
+
+test("unsupported uploads are rejected", async () => {
+  const body = new FormData();
+  body.append("file", new Blob(["not supported"]), "notes.txt");
   const response = await fetch(baseUrl + "/upload", {
     method: "POST",
     headers: auth(),

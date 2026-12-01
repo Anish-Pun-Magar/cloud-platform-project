@@ -1,93 +1,81 @@
 # Cloud Platform
 
-Cloud Platform is a group project with an admin dashboard for managing workers and preparing uploaded CSV datasets.
+A university group project with an admin dashboard for worker management and data preparation. The dashboard accepts CSV and JSON uploads and returns a cleaned dataset with review notes.
 
-## What it does
+## Project structure
 
-- Provides an admin sign-in and a dashboard for worker status and controls.
-- Cleans uploaded CSV data with a Python processor.
-- Produces a cleaned dataset, data splits, a schema, metadata, and review files for invalid rows and data quality issues.
-- Lets an admin download the generated files from the dashboard.
+- `frontend/` — React dashboard, sign-in, upload, and result downloads.
+- `backend/` — Node.js API, admin authentication, dataset routes, and worker-management routes.
+- `processing-engine/simple-cleaner/` — current CSV/JSON cleaner and the three class demo inputs/outputs.
+- `processing-engine/engine/processor.py` — earlier processor, available as a CSV fallback.
+- `processing-engine/tests/` and `backend/test/` — processor and API checks.
+- `docs/data-processing.md` — cleaning behavior and result files.
 
-## Project folders
+## How an upload works
 
-- `frontend/`: React dashboard and browser-side API calls.
-- `backend/`: Node.js API, admin authentication, and worker-management routes.
-- `processing-engine/engine/`: Python CSV cleaning processor.
-- `processing-engine/data/input/test_samples/`: sample CSV files for trying different inputs.
-- `processing-engine/tests/`: checks for the Python processor.
-- `docs/`: project and data-processing notes.
-- `processing-engine/data/output/`: generated results; this folder is local and ignored by Git.
+1. The dashboard sends a CSV or JSON file to the authenticated backend.
+2. The backend runs `processing-engine/simple-cleaner/cleaner.py`.
+3. The cleaner stores each job under `processing-engine/data/output/<job-id>/`.
+4. The dashboard shows the summary and authenticated download links.
 
-## How dataset processing works
+Each upload returns three files:
 
-The React dashboard sends an uploaded CSV to the Node.js API at `/api/v1/datasets/upload`. The API checks the admin token, saves the upload temporarily, and runs `processing-engine/engine/processor.py`. The processor writes results under `processing-engine/data/output/<job-id>/`. The API returns the job details and provides authenticated downloads.
+- `cleaned.csv` — usable rows with common formatting cleaned.
+- `review.csv` — removed duplicates and rows that need attention, with reasons.
+- `summary.txt` — row counts, duplicates, missing cells, and review count.
 
-The processor also runs on a CSV file or a folder of CSV files:
+Missing fields remain blank. The cleaner does not guess a real value for them. Ambiguous dates and invalid email/phone values stay in `review.csv` rather than `cleaned.csv`.
 
-```bash
-python processing-engine/engine/processor.py input/ -o output/
-```
+## Run locally in WSL
 
-Five example files are in `processing-engine/data/input/test_samples/`. They cover different delimiters, date formats, missing values, duplicates, and values that need review. Run them together with:
+Requirements: Node.js, Python 3, and PostgreSQL for worker monitoring.
 
-```bash
-python processing-engine/engine/processor.py processing-engine/data/input/test_samples/ -o processing-engine/data/output/test-samples/
-```
-
-## Run locally
-
-You need Node.js, Python 3, and PostgreSQL for the worker-management features.
-
-1. Install the backend and frontend packages:
+1. Install the project packages:
 
    ```bash
    npm install --prefix backend
    npm install --prefix frontend
    ```
 
-2. Create `backend/.env` from `backend/.env.example` and set an admin token and PostgreSQL connection values.
-
-3. Install the Python dependency:
+2. Copy `backend/.env.example` to `backend/.env`. Set the admin token and PostgreSQL settings.
+3. Create the Python environment and install the earlier processor’s dependencies:
 
    ```bash
    cd processing-engine
-   python -m venv venv
+   python3 -m venv venv
    source venv/bin/activate
    pip install -r requirements.txt
    cd ..
    ```
 
-4. Start the API in one terminal:
+4. Start the backend in one terminal:
 
    ```bash
    cd backend
    npm run dev
    ```
 
-5. Start the dashboard in another terminal:
+5. Start the frontend in another terminal:
 
    ```bash
    cd frontend
    npm run dev -- --host 0.0.0.0
    ```
 
-Open the local address printed by Vite. Sign in using the same admin token configured in `backend/.env`. The frontend API address is set in `frontend/.env` or `VITE_API_BASE_URL`.
+Open the local address printed by Vite and sign in with the admin token from `backend/.env`.
 
-## Generated dataset files
+## Run the class demo data
 
-Each processed dataset creates:
+The three raw examples are in `processing-engine/simple-cleaner/class-demo-inputs/`. Their cleaned CSVs, review files, and summaries are in `processing-engine/simple-cleaner/class-demo-output/`.
 
-- `cleaned.csv`: rows that passed validation, for use by other tools.
-- `cleaned.xlsx`: an Excel review copy with phone columns stored as text.
-- `rejected_rows.csv`: invalid or duplicate rows with reasons.
-- `data_quality_issues.csv`: missing values, outliers, and phone review flags.
-- `train.csv`, `validation.csv`, and `test.csv`: deterministic data splits.
-- `schema.json`, `metadata.json`, and `preprocessing_report.json`: dataset details and processing summary.
+To regenerate those outputs from the project root:
 
-Use `cleaned.xlsx` to review results in Excel; its phone columns are stored as text so leading zeros and international prefixes remain visible. `cleaned.csv` remains available for other tools.
+```bash
+source processing-engine/venv/bin/activate
+python processing-engine/simple-cleaner/cleaner.py processing-engine/simple-cleaner/class-demo-inputs -o processing-engine/simple-cleaner/class-demo-output
+```
 
-More detail about the cleaner is in [docs/data-processing.md](docs/data-processing.md).
+You can also upload any of the three raw CSVs through the dashboard.
 
 ## Checks
 

@@ -1,0 +1,7 @@
+﻿Registration ID,Event Name,Email,Event Date,Phone Number,Payment Status
+REG-001,Nepal Tech Club,anish.pun@example.com,2026-09-01,010 1111 2222,Paid
+REG-002,Coding Workshop,maya@example.com,2026-09-01,010 2222 3333,Paid
+REG-003,Data Day,lee@example.com,2026-09-10,010 3333 4444,Pending
+REG-004,Robotics Meetup,sita@example.com,2026-09-15,010 4444 5555,
+REG-005,Cloud Seminar,ram@example.com,2026-09-18,010 5555 6666,Paid
+REG-006,Python Session,anish.pun@example.com,2026-09-01,010 1111 2222,Paid

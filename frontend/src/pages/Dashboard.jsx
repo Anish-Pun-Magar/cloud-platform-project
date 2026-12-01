@@ -178,12 +178,12 @@ function DatasetProcessing({ token }) {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    const jobId = sessionStorage.getItem("lastDatasetJob");
+    const jobId = sessionStorage.getItem("lastDatasetJobSimpleV2");
     if (!jobId) return;
     getDatasetJob(jobId, token)
       .then(setJob)
       .catch(() => {
-        sessionStorage.removeItem("lastDatasetJob");
+        sessionStorage.removeItem("lastDatasetJobSimpleV2");
       });
   }, [token]);
 
@@ -195,15 +195,16 @@ function DatasetProcessing({ token }) {
       setFile(null);
       return;
     }
-    if (!selected.name.toLowerCase().endsWith(".csv")) {
+    const extension = selected.name.toLowerCase().slice(selected.name.lastIndexOf("."));
+    if (![".csv", ".json"].includes(extension)) {
       setFile(null);
-      setError("Choose a .csv file.");
+      setError("Choose a .csv or .json file.");
       event.target.value = "";
       return;
     }
     if (selected.size > 10 * 1024 * 1024) {
       setFile(null);
-      setError("The CSV must be 10 MB or smaller.");
+      setError("The file must be 10 MB or smaller.");
       event.target.value = "";
       return;
     }
@@ -221,7 +222,7 @@ function DatasetProcessing({ token }) {
     try {
       const result = await uploadDataset(file, token);
       setJob(result);
-      sessionStorage.setItem("lastDatasetJob", result.jobId);
+      sessionStorage.setItem("lastDatasetJobSimpleV2", result.jobId);
       setFile(null);
       form.reset();
       setNotice("Processing complete. Your dataset files are ready.");
@@ -256,8 +257,7 @@ function DatasetProcessing({ token }) {
           <p className="eyebrow">Data preparation</p>
           <h2 id="dataset-heading">Process a dataset</h2>
           <p className="section-copy">
-            Upload a CSV to clean missing values and duplicates, split the data,
-            and generate a schema and processing report.
+            Upload a CSV or JSON file to clean spaces, missing values, names, dates, phones, and duplicates, then download the cleaned data and review notes.
           </p>
         </div>
         <span className="pipeline-badge">CSV → Python → results</span>
@@ -270,9 +270,9 @@ function DatasetProcessing({ token }) {
               ↑
             </span>
             <span>
-              <strong>{file ? file.name : "Choose a CSV file"}</strong>
+              <strong>{file ? file.name : "Choose a CSV or JSON file"}</strong>
               <small>
-                {file ? formatBytes(file.size) : "CSV format · up to 10 MB"}
+                {file ? formatBytes(file.size) : "CSV or JSON · up to 10 MB"}
               </small>
             </span>
             <span className="browse-button">Browse</span>
@@ -280,7 +280,7 @@ function DatasetProcessing({ token }) {
           <input
             id="dataset-file"
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.json,text/csv,application/json"
             onChange={chooseFile}
             disabled={busy}
           />
@@ -326,15 +326,14 @@ function DatasetProcessing({ token }) {
                     value={report && report.duplicate_records_removed}
                   />
                   <Metric
-                    label="Missing values handled"
+                    label="Missing values left blank"
                     value={report && report.missing_values_handled}
                   />
                 </div>
               )}
               {report && report.rows_flagged > 0 && (
                 <p className="quality-note">
-                  {report.rows_flagged} row(s) have values to review. Invalid rows are saved separately.
-                  Download data_quality_issues.csv or rejected_rows.csv for details.
+                  {report.rows_flagged} review note(s) were recorded. Unresolved rows are kept in review.csv, not the cleaned file.
                 </p>
               )}
               <div className="file-list">
@@ -368,11 +367,9 @@ function DatasetProcessing({ token }) {
                 the outputs you need.
               </p>
               <ul>
-                <li>Cleaned dataset and train, validation, test splits</li>
-                <li>
-                  Column schema, dataset metadata, and preprocessing report
-                </li>
-                <li>Data quality issues report for values needing review</li>
+                <li>Cleaned CSV with ID and phone values kept as text</li>
+                <li>Review notes for uncertain dates, unusual phones, and removed duplicates</li>
+                <li>A short processing summary</li>
               </ul>
             </div>
           )}
@@ -384,16 +381,9 @@ function DatasetProcessing({ token }) {
 
 function describeFile(filename) {
   const labels = {
-    "cleaned.csv": "Cleaned full dataset",
-    "cleaned.xlsx": "Excel review copy with phone values kept as text",
-    "train.csv": "Training split",
-    "validation.csv": "Validation split",
-    "test.csv": "Test split",
-    "schema.json": "Column names and data types",
-    "metadata.json": "Dataset and split counts",
-    "preprocessing_report.json": "Cleaning summary",
-    "data_quality_issues.csv": "Rows and values flagged for review",
-    "rejected_rows.csv": "Invalid or duplicate rows with reasons",
+    "cleaned.csv": "Cleaned dataset",
+    "review.csv": "Uncertain values and removed duplicates to review",
+    "summary.txt": "Short processing summary",
   };
   return labels[filename] || "Generated dataset output";
 }
